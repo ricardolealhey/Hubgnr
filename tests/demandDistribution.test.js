@@ -105,6 +105,32 @@ test('triage cannot move to ready without a validated distribution', () => {
   assert.equal(result.ok, false);
 });
 
+test('missing owner id cannot be ready even when a registry record has no id', () => {
+  const demand = validDemand(); delete demand.ownerId;
+  const ctx = context(); ctx.owners = [{ sector: 'strategy', active: true }];
+  assert.equal(evaluateDistribution(demand, ctx).decision, DISTRIBUTION_DECISIONS.WAITING_RESPONSIBLE);
+});
+
+test('empty owner id is rejected', () => {
+  const demand = validDemand(); demand.ownerId = '';
+  const ctx = context(); ctx.owners = [{ id: '', sector: 'strategy', active: true }];
+  assert.equal(evaluateDistribution(demand, ctx).decision, DISTRIBUTION_DECISIONS.WAITING_RESPONSIBLE);
+});
+
+test('registry entry with blank id cannot match a valid requested owner', () => {
+  const demand = validDemand();
+  const ctx = context(); ctx.owners = [{ id: ' ', sector: 'strategy', active: true }];
+  assert.equal(evaluateDistribution(demand, ctx).decision, DISTRIBUTION_DECISIONS.WAITING_RESPONSIBLE);
+});
+
+test('triage cannot move to ready with a forged decision-only result', () => {
+  const result = transitionTask(TASK_STATES.TRIAGE, TASK_STATES.READY, {
+    distributionResult: { decision: DISTRIBUTION_DECISIONS.READY, assignment: {} },
+  });
+  assert.equal(result.ok, false);
+});
+
+
 test('blocked tasks must return to triage before resuming', () => {
   const result = transitionTask(TASK_STATES.BLOCKED, TASK_STATES.IN_PROGRESS);
   assert.equal(result.ok, false);
