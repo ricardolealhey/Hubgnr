@@ -34,6 +34,7 @@ export const TASK_STATES = Object.freeze({
 });
 
 const PRIORITIES = new Set(['P0', 'P1', 'P2', 'P3']);
+const READY_DISTRIBUTION = Symbol('readyDistribution');
 const APPROVAL_STATES = new Set(['approved', 'pending', 'not_required', 'rejected']);
 const REQUIRED_FIELDS = [
   'title',
@@ -79,7 +80,9 @@ function isValidDate(value) {
 }
 
 function result(decision, reasons, assignment = null) {
-  return Object.freeze({ decision, reasons: Object.freeze(reasons), assignment });
+  const value = { decision, reasons: Object.freeze(reasons), assignment };
+  if (decision === DISTRIBUTION_DECISIONS.READY) value[READY_DISTRIBUTION] = true;
+  return Object.freeze(value);
 }
 
 /**
@@ -122,7 +125,10 @@ export function evaluateDistribution(demand, context = {}) {
   if (invalid.length) return result(DISTRIBUTION_DECISIONS.INVALID, invalid);
 
   const owners = Array.isArray(context.owners) ? context.owners : [];
-  const owner = owners.find((candidate) => candidate?.id === demand.ownerId);
+  if (!isNonEmptyText(demand.ownerId)) {
+    return result(DISTRIBUTION_DECISIONS.WAITING_RESPONSIBLE, ['ID do responsável não informado.']);
+  }
+  const owner = owners.find((candidate) => isNonEmptyText(candidate?.id) && candidate.id === demand.ownerId);
   if (!owner || owner.active !== true) {
     return result(DISTRIBUTION_DECISIONS.WAITING_RESPONSIBLE, ['Responsável ativo não confirmado no cadastro.']);
   }
@@ -168,8 +174,24 @@ export function transitionTask(currentState, nextState, context = {}) {
     return Object.freeze({ ok: false, state: currentState, error: `Transição não permitida: ${currentState} → ${nextState}.` });
   }
   context = context && typeof context === 'object' && !Array.isArray(context) ? context : {};
-  if (currentState === TASK_STATES.TRIAGE && nextState === TASK_STATES.READY && context.distributionResult?.decision !== DISTRIBUTION_DECISIONS.READY) {
-    return Object.freeze({ ok: false, state: currentState, error: 'A distribuição exige resultado READY do avaliador.' });
+  if (currentState === TASK_STATES.TRIAGE && nextState === TASK_STATES.READY) {
+    const distribution = context.distributionResult;
+    const assignment = distribution?.assignment;
+    const validDistribution = distribution?.[READY_DISTRIBUTION] === true
+      && distribution.decision === DISTRIBUTION_DECISIONS.READY
+      && assignment && typeof assignment === 'object' && !Array.isArray(assignment)
+      && isNonEmptyText(assignment.ownerId)
+      && SECTORS.includes(assignment.sector)
+      && PRIORITIES.has(assignment.priority)
+      && (assignment.dueDate === null || isValidDate(assignment.dueDate))
+      && Array.isArray(assignment.dependencies)
+      && Array.isArray(assignment.acceptanceCriteria) && assignment.acceptanceCriteria.length > 0
+      && assignment.acceptanceCriteria.every(isNonEmptyText)
+      && isNonEmptyText(assignment.expectedOutcome)
+      && isNonEmptyText(assignment.deliverable);
+    if (!validDistribution) {
+      return Object.freeze({ ok: false, state: currentState, error: 'A distribuição exige resultado READY válido do avaliador.' });
+    }
   }
   if (currentState === TASK_STATES.IN_PROGRESS && nextState === TASK_STATES.REVIEW) {
     if (!Array.isArray(context.evidence) || context.evidence.length === 0) {
