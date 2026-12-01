@@ -136,3 +136,6 @@ html,body,#root{width:100%;max-width:100%;min-width:320px;margin:0;overflow-x:hi
  .permission-row-wrap{grid-template-columns:minmax(0,1fr) 82px 82px;gap:5px;font-size:9px}
  .permission-row-wrap label{font-size:9px}
 }
+
+/* Accurate Supabase query-state indicators */
+.status-dot.status-ready{background:#35d39a}.status-dot.status-error{background:#ff6b6b}.status-dot.status-pending{background:#d9b56d}
