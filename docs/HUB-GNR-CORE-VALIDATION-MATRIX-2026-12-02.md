@@ -8,7 +8,7 @@
 
 - Repositório oficial: `ricardolealhey/Hubgnr`.
 - Branch padrão: `main`.
-- HEAD de `main): `e88801342f1447b129a2df5101835e09bb0d75b4` (09/11/2026).
+- HEAD de `main`: `e88801342f1447b129a2df5101835e09bb0d75b4` (09/11/2026).
 - A leitura de `src/main.jsx` na main confirma indicadores fixos que ainda mostram autenticação como validada, Supabase conectado e progresso 2/4.
 - A branch `fix/dashboard-status-accuracy-2026-12-01` contém a correção desses indicadores, com 2 commits à frente e 0 atrás de main. Ela não está integrada.
 - A branch `test/crud-affected-row-shape-2026-11-21` contém helper e alterações para confirmar UPDATE/DELETE por linha afetada; 9 commits à frente e 0 atrás de main. Não está integrada. O helper exige uma linha e ID string não vazio; não valida formato UUID.
