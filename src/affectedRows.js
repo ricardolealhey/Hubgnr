@@ -1,3 +1,5 @@
 export function hasExactlyOneAffectedRow(rows) {
-  return Array.isArray(rows) && rows.length === 1;
+  if (!Array.isArray(rows) || rows.length !== 1) return false;
+  const id = rows[0]?.id;
+  return typeof id === 'string' && id.trim().length > 0;
 }
