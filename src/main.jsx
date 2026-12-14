@@ -11,7 +11,7 @@ function Brand() {
 function AuthScreen({ initialMode = 'login', onPasswordUpdated }) {
   const [mode, setMode] = useState(initialMode);
   useEffect(() => setMode(initialMode), [initialMode]);
-  const [email, setEmail] = useState('ricardolealrssc@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
